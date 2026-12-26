@@ -250,6 +250,7 @@ def test_delete_ask_names_what_and_where(lab_proj, home, command, what):
     ("lightning rm lit://me/ts/studios/freelab/freelab-runs/exp-09/ckpt", "ask"),
     ("lightning rm lit://me/ts/studios/freelab/freelab-init/exp-09/step-1", "ask"),
     ("lightning studio delete --name freelab --teamspace me/ts", "ask"),
+    ("lightning studio delete freelab --teamspace me/ts", "ask"),
     ("lightning job delete exp-02-r2 --teamspace me/ts", "ask"),          # a relaunch of a freelab run
     ("lightning job delete --name exp-02 --teamspace me/ts", "ask"),
     ("kaggle kernels delete -y me/freelab-exp-02-r1", "ask"),
@@ -370,6 +371,7 @@ def test_the_users_own_launches_are_silent(lab_proj, home, command):
     ("lightning job run --name exp-01 --studio other --command \"python -u train.py --out ~/freelab-runs/x\"",
      "lightning"),
     ("python3 /Users/me/.claude/plugins/freelab/scripts/backends/local_run.py exp --run-id exp-01", "local"),
+    ("lightning job run exp-01 \"python -u train.py\" --teamspace me/ts --studio freelab", "lightning"),
 ])
 def test_freelab_launches_are_recognised(lab_proj, home, command, backend):
     (lab_proj / "staged").mkdir()

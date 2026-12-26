@@ -390,7 +390,7 @@ def test_lightning_copies_metrics_live(cloud, proj, tmp_path, monkeypatch):
     assert poll.main(["lightning", "r1", "--once"]) == 0
     run = run_of(proj)
     assert run["state"] == "running" and run["step"] == 150 and run["metric"] == 0.635
-    assert ["lightning", "job", "inspect", "r1", "--teamspace", "org/ts"] in cloud.calls
+    assert ["lightning", "job", "inspect", "r1", "--teamspace", "org/ts", "-o", "json"] in cloud.calls
     assert any(c[:3] == ["lightning", "cp", "lit://org/ts/jobs/r1/freelab-runs/r1/metrics.jsonl"]
                for c in cloud.calls)
     cloud.lightning_status = "Completed"
