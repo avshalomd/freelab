@@ -2,6 +2,13 @@
 
 0.4.0 is the first public release; earlier entries are kept for context.
 
+## Unreleased
+
+- **Lightning's new CLI.** The `lightning-sdk` Python package no longer ships the CLI and lightning.ai rejects its
+  old sign-in. The reference now installs the standalone CLI, signs in with `lightning login`, passes Studio and job
+  names as arguments, and records two failures seen on a new account (no credits; "temporarily unavailable"). The
+  poll asks `job inspect` for JSON: the new CLI prints a table by default, which the poll could not read.
+
 ## 0.4.1 - 2026-10-03
 
 Fixes after a review of 0.4.0.

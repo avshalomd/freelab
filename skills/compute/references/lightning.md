@@ -29,9 +29,10 @@ not find the teamspace by itself. Onboarding keeps it in the onboarded marker as
 
 ## Onboarding
 
-0. **Signed in already?** `[ -f ~/.lightning/credentials.json ] && echo yes || echo no` (it tests that the CLI's
-   sign-in file exists; never open it), or both `LIGHTNING_USER_ID` and `LIGHTNING_API_KEY` are `set`. Do not use
-   `lightning auth whoami`: signed out, it opens a browser tab.
+0. **Signed in already?**
+   `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning teamspace list >/dev/null 2>&1 && echo yes || echo no`
+   (it prints only yes or no; a missing `lightning` CLI means no). Do not test for
+   `~/.lightning/credentials.json`: `lightning login` keeps the sign-in in the OS keychain by default.
 1. **Sign up** at https://lightning.ai and verify the phone (5 credits).
 2. **Card (optional):** the human adds one for the extra 25 credits. You never type payment details.
 3. **Spending cap: there is none.** The Free plan has no budget setting ("Spending limits" is a Teams feature).
@@ -46,24 +47,29 @@ not find the teamspace by itself. Onboarding keeps it in the onboarded marker as
    is OFF, sets a low-credit alert in Billing if it offers one (to verify live), buys no credit pack, and revokes a
    leaked key at once (Keys page). freelab keeps `--max-minutes` on every run and states each estimate. For
    certainty, ask Lightning support for written confirmation.
-4. **Key:** profile icon → Global Settings → Keys → "Programmatic access" shows the user id and API key
-   (https://lightning.ai/docs/overview/ai-studio/sdk, checked 2026-09-28). When driving the browser, stop at
-   Global Settings and take no screenshot: the human opens Keys, reveals and copies the key, and says when it is
-   off the screen. You add these lines to the project's
-   `.env` with empty values (`onboard` step 5f), and the human pastes the values:
+4. **Sign in:** install the CLI (step 5), then run `lightning login` yourself (Bash `run_in_background`). It opens a
+   browser tab where the human signs in, and prints `Successfully logged in` when done (worked from an agent
+   session, CLI 2026.12.23). One sign-in serves every project.
+   The alternative is an API key in the project's `.env`: profile icon → Global Settings → Keys. When driving the
+   browser, stop at Global Settings and take no screenshot: the human opens Keys, reveals and copies the key, and
+   says when it is off the screen. You add these lines with empty values (`onboard` step 5f), and the human pastes
+   the values:
 
    ```
    LIGHTNING_USER_ID=...
    LIGHTNING_API_KEY=...
    ```
 
-   The CLI reads both from the environment (lightning-sdk 2026.9.18.post1 source). Use this `.env` key:
-   `lightning login` (a browser sign-in) can fail from inside an agent session, so do not rely on it.
-5. **CLI:** `uv tool install --python 3.12 lightning-sdk` (it provides `lightning`; Python 3.14 is too new for
-   it; these steps checked against 2026.9.18.post1).
+   (To verify live with the new CLI: it reads `LIGHTNING_API_KEY`; whether it still uses `LIGHTNING_USER_ID` was
+   not checked.)
+5. **CLI:** `brew install lightning-ai/tap/lightning`, or `curl -LsSf https://lightning.ai/cli/install.sh | sh`. The
+   CLI is no longer part of the `lightning-sdk` Python package: a current `lightning-sdk` has none, and
+   lightning.ai's sign-in page rejects the old one ("Upgrade Lightning CLI to continue", 2026-12-26). If an old
+   `lightning` from `uv` or `pip` is still on PATH it shadows the new one: uninstall it
+   (`uv tool uninstall lightning-sdk`).
 6. **Teamspace:** the human reads the `<org>/<teamspace>` part of the lightning.ai address after signing in
    (when driving, read it from the tab's URL). Once a Studio exists, `lightning studio list --teamspace TEAMSPACE
-   --json` confirms it. It is not a secret.
+   -o json` confirms it. It is not a secret.
 7. **Official skills (optional):** Lightning publishes agent skills, including `lightning-jobs`,
    `lightning-studios` and `lightning-cost-estimation` (https://github.com/Lightning-AI/skills, checked
    2026-09-28); freelab does not need them. Offer them in one line; on a yes, install them without prompts:
@@ -89,15 +95,16 @@ passes when `status.txt` reads `done` and `metrics.jsonl` holds `val` and `test`
    `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning cp -r SRC/ lit://TEAMSPACE/studios/freelab/freelab/NAME/ &&
    ${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning cp ${CLAUDE_PLUGIN_ROOT}/scripts/runlib.py lit://TEAMSPACE/studios/freelab/freelab/NAME/runlib.py`.
    If a copy fails because the Studio is stopped:
-   `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning studio start --name freelab --teamspace TEAMSPACE`,
-   copy, then `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning studio stop --name freelab --teamspace
+   `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning studio start freelab --teamspace TEAMSPACE`,
+   copy, then `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning studio stop freelab --teamspace
    TEAMSPACE`. The same applies if the job submission asks for a running Studio (to verify live).
-3. **Run the job** (the name is the run id, unique in the teamspace), once this launch's estimate is logged
+3. **Run the job** (the name is the run id, unique in the teamspace; name and command are positional), once this launch's estimate is logged
    (`compute` §6):
 
    ```bash
-   ${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning job run --name ID --teamspace TEAMSPACE --studio freelab --machine T4 \
-     --command "cd ~/freelab/NAME && pip install -q -r requirements.txt && python -u train.py --out ~/freelab-runs/ID --max-minutes 20 --smoke"
+   ${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning job run ID \
+     "cd ~/freelab/NAME && pip install -q -r requirements.txt && python -u train.py --out ~/freelab-runs/ID --max-minutes 20 --smoke" \
+     --teamspace TEAMSPACE --studio freelab --machine T4
    ```
 
    Machines: T4, L4, L40S, A100, H100 (`lightning job run --help` lists all). What the job writes in its home is
@@ -111,7 +118,7 @@ passes when `status.txt` reads `done` and `metrics.jsonl` holds `val` and `test`
 - **Watch** with the poll (`status` §5), right after the launch:
   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll.py lightning ID --expected-minutes M --link URL` (TEAMSPACE comes
   from `lightning_teamspace` in the onboarded marker, else `--teamspace TEAMSPACE`; a resumed job adds
-  `--job ID-r<N>`). Each check runs `lightning job inspect JOB --teamspace TEAMSPACE` and copies `status.txt`,
+  `--job ID-r<N>`). Each check runs `lightning job inspect JOB --teamspace TEAMSPACE -o json` and copies `status.txt`,
   `metrics.jsonl` and `summary.json` from `lit://TEAMSPACE/jobs/JOB/freelab-runs/ID/` into `lab/runs/ID/` (copying
   from a running job works, measured).
 - **How the poll reads the state:** it takes the first `status`, `state` or `phase` text in the `inspect` JSON (the
@@ -122,7 +129,7 @@ passes when `status.txt` reads `done` and `metrics.jsonl` holds `val` and `test`
   checks, the poll ends the run as failed (exit 1) and says to fetch it by hand.
 - Logs: `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning job logs ID --teamspace TEAMSPACE --tail 20` (`-f` to
   follow). The quick start's `train.py` prints a progress line at least every 25 steps.
-- Status and cost as JSON: `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning job inspect ID --teamspace TEAMSPACE`.
+- Status and cost as JSON: `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning job inspect ID --teamspace TEAMSPACE -o json`.
 - Fetch everything (the checkpoint too), once finished: `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning cp -r
   lit://TEAMSPACE/jobs/ID/freelab-runs/ID/ lab/runs/ID/`. If it is not found,
   `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning ls -r lit://TEAMSPACE/jobs/ID/` shows where it is. A
@@ -166,7 +173,7 @@ fetched job's artifacts before the next.
 ## Clean up
 
 For the `cleanup` skill's deep clean, only on the user's yes, and only for a finished run fetched into
-`lab/runs/ID/`. The CLI was not checked for a delete command, so the human deletes on lightning.ai.
+`lab/runs/ID/`. Prefer that the human deletes on lightning.ai (the CLI's `job delete` and `rm` were checked with `--help` only).
 - **What is there:** `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning ls -r lit://TEAMSPACE/jobs/ID/`
   (a job's artifacts) and `${CLAUDE_PLUGIN_ROOT}/scripts/withenv lightning ls -r lit://TEAMSPACE/studios/freelab/` (the Studio's uploaded code and moved-in
   checkpoints, under `freelab/`, `freelab-runs/` and `freelab-init/`; to verify live). Sizes: the teamspace's
@@ -191,8 +198,11 @@ For the `cleanup` skill's deep clean, only on the user's yes, and only for a fin
   progress (the quick start's `train.py` does, every 25 steps); for anything else, copy `metrics.jsonl` (Watch).
 - **No teamspace, no luck:** a command without `--teamspace TEAMSPACE` (or a `lit://` path without it) may look in
   the wrong place or fail.
-- **Python 3.14** is too new for lightning-sdk: install with `--python 3.12` (Onboarding).
+- **No credits:** `job run` is accepted, then the job fails at once with "its organization ran out of credits" in
+  the `message` of `job get -o json` (observed on a new account showing a 0.00 balance). Check the balance first.
+- **`temporarily unavailable`:** some CLI commands answer this while Lightning is restoring services
+  (https://platform.lightning.ai/recovery, observed 2026-12-26); it is not a sign-in or syntax error.
 - A job runs in a snapshot of the Studio taken when it is submitted: upload the change, then launch again.
 - Job names are unique in a teamspace: a reused id fails; a relaunch is `ID-r<N>`.
-- Do not use `lightning auth whoami` as a sign-in check: signed out, it opens a browser tab.
+- Do not use `lightning auth whoami` as a sign-in check: use step 0's.
 - `lightning cp -r` copies everything in SRC (see Launch): never upload the project root itself; `.env`, key files, `.git`, `lab/runs`, data dumps and virtual environments stay out of SRC.

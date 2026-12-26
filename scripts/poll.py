@@ -38,7 +38,7 @@ Backend commands (from skills/compute/references/<backend>.md), each run as `scr
              kaggle kernels output OWNER/freelab-ID -p <tmp dir> --file-pattern '^(metrics\\.jsonl|status\\.txt|...)$'
              (once the kernel has ended). OWNER/SLUG comes from --kernel, else the `id` in
              lab/backends/kaggle-ID/kernel-metadata.json. The default link is https://www.kaggle.com/code/OWNER/SLUG.
-- lightning: lightning job inspect NAME --teamspace TEAMSPACE               (JSON; the state, to verify live)
+- lightning: lightning job inspect NAME --teamspace TEAMSPACE -o json       ( the state, to verify live)
              lightning cp lit://TEAMSPACE/jobs/NAME/freelab-runs/ID/<file> <tmp file>
              TEAMSPACE comes from --teamspace, else `lightning_teamspace` in ${FREELAB_HOME:-~/.freelab}/onboarded;
              NAME is --job, else the run id.
@@ -177,8 +177,8 @@ def kaggle_state(text: str) -> str | None:
 
 
 def lightning_state(text: str) -> str | None:
-    """`lightning job inspect` JSON as queued, running, complete, error or cancelled (None if unreadable). The key
-    and the values are to verify live: it looks for a "status", "state" or "phase" string anywhere in the JSON."""
+    """`lightning job inspect -o json` output as queued, running, complete, error or cancelled (None if
+    unreadable; the default output is a table). "pending" and "failed" were seen live; it looks for a "status", "state" or "phase" string anywhere in the JSON."""
     try:
         data = json.loads(text)
     except (TypeError, ValueError):
@@ -451,7 +451,7 @@ class Lightning(Backend):
         return ts if isinstance(ts, str) and ts.strip() else None
 
     def fetch(self) -> str | None:
-        res = self.cmd(["lightning", "job", "inspect", self.job, "--teamspace", self.teamspace])
+        res = self.cmd(["lightning", "job", "inspect", self.job, "--teamspace", self.teamspace, "-o", "json"])
         state = lightning_state(res.stdout) if res is not None and res.returncode == 0 else None
         self.known = self.known or state is not None
         tmp = self.tmp_dir()

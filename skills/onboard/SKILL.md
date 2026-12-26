@@ -118,13 +118,14 @@ f. **Key:** where to create it (from the reference). Recommended: the project's 
    - The alternative, where the reference names it, is the CLI's own browser sign-in (`modal token new`,
      `kaggle auth login`): you run it yourself, with Bash `run_in_background`, once the CLI is installed (g); it
      opens a browser tab where the human signs in, and the CLI keeps its own credential (never open or print
-     it). For Lightning use the `.env` key: `lightning login` can fail from inside this session.
+     it). For Lightning, `lightning login` is the recommended way (its reference, step 4).
 g. **CLI:** first check the tools it needs: `command -v uv` (every CLI install and local run uses it) and, only
    when the user wants Lightning's official skills (i), `command -v npx`. A missing one: say what it is for and
    offer to install it; on a yes, you run the install: uv `curl -LsSf https://astral.sh/uv/install.sh | sh` (or
    `brew install uv` on macOS); Node.js (for `npx`) `brew install node` on macOS, else point to the installer at
    https://nodejs.org. Then ask, and install the CLI with the reference's exact line (`uv tool install ...`;
-   Lightning needs `--python 3.12`); `pipx install` if the user declines uv. Both put the tool in
+   Lightning's CLI is not a Python package: use its reference's brew or curl line); `pipx install` if the user
+   declines uv. uv and pipx put tools in
    `~/.local/bin`, which this session's PATH may lack: when `command -v` still finds nothing, call it by its
    full path (`~/.local/bin/uv`, `~/.local/bin/modal`) for the rest of the session, also after `withenv`. Never
    ask the human to open a terminal or change their PATH.
